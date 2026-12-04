@@ -1,36 +1,6 @@
-{%- liquid
-  assign text = section.settings.content | escape
-  if section.settings.market_specific_text == true
-  assign current_market_handle = localization.market.handle | downcase
+{%- assign text = localization.market.metafields.theme.announcement_bar_text.value | strip | escape -%}
 
-  case current_market_handle
-    when 'au'
-     assign text = section.settings.content | escape 
-
-    when 'ca'
-     assign text = section.settings.content_ca | escape 
-    
-    when 'us'
-     assign text = section.settings.content_us | escape 
-
-    when 'nz'
-     assign text = section.settings.content_nz | escape 
-
-    when 'gb'
-     assign text = section.settings.content_gb | escape 
-
-    when 'international'
-     assign text = section.settings.content_international | escape
-
-    else 
-    assign text = section.settings.content | escape
-  endcase
-  endif
-
--%}
-
-
-{%- if section.settings.enable_bar -%}
+{%- if section.settings.enable_bar and text != blank -%}
   {%- unless section.settings.home_page_only and template != 'index' -%}
     <section id="section-{{ section.id }}" data-section-id="{{ section.id }}" data-section-type="announcement-bar">
       <div class="AnnouncementBar">
@@ -54,11 +24,45 @@
       }
     </style>
 
-    <script>
-      document.documentElement.style.setProperty('--announcement-bar-height', document.getElementById('shopify-section-announcement').offsetHeight + 'px');
-    </script>
   {%- endunless -%}
 {%- endif -%}
+
+<script>
+  (() => {
+    const announcement = document.querySelector('[data-section-type="announcement-bar"]');
+    document.documentElement.style.setProperty('--announcement-bar-height', `${announcement ? announcement.offsetHeight : 0}px`);
+  })();
+</script>
+
+{% javascript %}
+  (() => {
+    let announcement;
+    const observer = new ResizeObserver(updateHeight);
+
+    function updateHeight() {
+      const height = announcement && announcement.isConnected ? announcement.offsetHeight : 0;
+      document.documentElement.style.setProperty('--announcement-bar-height', `${height}px`);
+    }
+
+    function observeAnnouncement() {
+      observer.disconnect();
+      announcement = document.querySelector('[data-section-type="announcement-bar"]');
+      if (announcement) observer.observe(announcement);
+      updateHeight();
+    }
+
+    document.addEventListener('shopify:section:load', observeAnnouncement);
+    document.addEventListener('shopify:section:unload', (event) => {
+      if (announcement && event.target.contains(announcement)) {
+        observer.disconnect();
+        announcement = null;
+        updateHeight();
+      }
+    });
+
+    observeAnnouncement();
+  })();
+{% endjavascript %}
 
 {% schema %}
 {
@@ -89,52 +93,8 @@
       "default": "#ffffff"
     },
     {
-      "type": "text",
-      "id": "content",
-      "label": "Text",
-      "default": "Announce something here"
-    },
-    {
-      "type": "checkbox",
-      "id": "market_specific_text",
-      "label": "Market-specific text",
-      "info":"AU will always use the default text above",
-      "default": false
-    },
-    {
-      "type":"text",
-      "id":"content_ca",
-      "label":"Canada Text",
-      "default":"FREE SHIPPING ON ORDERS OVER $100",
-      "visible_if": "{{ section.settings.market_specific_text == true }}"
-    },
-    {
-      "type":"text",
-      "id":"content_nz",
-      "label":"New Zealand Text",
-      "default":"FREE SHIPPING ON ORDERS OVER $125",
-       "visible_if": "{{ section.settings.market_specific_text == true }}"
-    },
-    {
-      "type":"text",
-      "id":"content_gb",
-      "label":"United Kingdom Text",
-      "default":"FREE SHIPPING ON ORDERS OVER £70",
-       "visible_if": "{{ section.settings.market_specific_text == true }}"
-    },
-    {
-      "type":"text",
-      "id":"content_us",
-      "label":"United States Text",
-      "default":"FREE SHIPPING ON ORDERS OVER $80",
-       "visible_if": "{{ section.settings.market_specific_text == true }}"
-    },
-    {
-      "type":"text",
-      "id":"content_international",
-      "label":"International",
-      "default":"FREE SHIPPING ON ORDERS OVER $100 AUD",
-       "visible_if": "{{ section.settings.market_specific_text == true }}"
+      "type": "paragraph",
+      "content": "Set announcement text in Markets using theme.announcement_bar_text. The bar is hidden when no text is available."
     },
     {
       "type": "url",

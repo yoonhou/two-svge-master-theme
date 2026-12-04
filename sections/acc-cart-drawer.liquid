@@ -48,54 +48,35 @@
   {%- endif -%}
 {%- endfor -%}
 
-{%- comment -%}
-  Free shipping progress. Settings live in the "Free shipping bar" block: threshold
-  (in the market currency) and offer copy per market, using the same market handles
-  as sections/announcement.liquid. A threshold of 0 or empty hides the bar for that market.
-{%- endcomment -%}
 {%- liquid
   assign shipping_block = section.blocks | where: 'type', 'shipping_bar' | first
-  assign shipping_threshold = 0
-  assign shipping_offer = ''
+  assign market_fields = localization.market.metafields.theme
+  assign shipping_currency = market_fields.free_shipping_bar_currency_code.value | strip | upcase
+  assign shipping_threshold = market_fields.free_shipping_threshold.value | default: 0 | plus: 0
+  assign shipping_offer = market_fields.free_shipping_bar_offer_text.value | strip
+  assign shipping_threshold_cents = 0
+  assign shipping_percent = 0
+  assign shipping_text = ''
 
-  if shipping_block
-    case localization.market.handle
-      when 'au'
-        assign shipping_threshold = shipping_block.settings.threshold_au
-        assign shipping_offer = shipping_block.settings.offer_au
-      when 'us'
-        assign shipping_threshold = shipping_block.settings.threshold_us
-        assign shipping_offer = shipping_block.settings.offer_us
-      when 'ca'
-        assign shipping_threshold = shipping_block.settings.threshold_ca
-        assign shipping_offer = shipping_block.settings.offer_ca
-      when 'nz'
-        assign shipping_threshold = shipping_block.settings.threshold_nz
-        assign shipping_offer = shipping_block.settings.offer_nz
-      when 'gb'
-        assign shipping_threshold = shipping_block.settings.threshold_gb
-        assign shipping_offer = shipping_block.settings.offer_gb
-      when 'international'
-        assign shipping_currency = shipping_block.settings.international_currency | upcase | strip
-        if shipping_currency == blank or cart.currency.iso_code == shipping_currency
-          assign shipping_threshold = shipping_block.settings.threshold_international
-          assign shipping_offer = shipping_block.settings.offer_international
-        endif
-    endcase
+  if shipping_block and shipping_threshold > 0 and shipping_offer != blank and shipping_currency != blank
+    if shipping_currency == cart.currency.iso_code
+      assign shipping_threshold_cents = shipping_threshold | times: 100 | round
+    endif
   endif
 
-  assign shipping_threshold_cents = shipping_threshold | times: 100 | round
-  assign shipping_remaining = shipping_threshold_cents | minus: cart.total_price
-  assign shipping_percent = 100
-  if shipping_remaining > 0
-    assign shipping_percent = cart.total_price | times: 100.0 | divided_by: shipping_threshold_cents | round: 2
-    assign shipping_text = shipping_block.settings.progress_text
-  else
-    assign shipping_text = shipping_block.settings.success_text
-  endif
+  if shipping_threshold_cents > 0
+    assign shipping_remaining = shipping_threshold_cents | minus: cart.total_price | at_least: 0
+    assign shipping_percent = cart.total_price | times: 100.0 | divided_by: shipping_threshold_cents | at_least: 0 | at_most: 100 | round: 2
 
-  assign shipping_amount = shipping_remaining | money_without_trailing_zeros
-  assign shipping_text = shipping_text | replace: '[amount]', shipping_amount | replace: '[offer]', shipping_offer
+    if shipping_remaining > 0
+      assign shipping_text = shipping_block.settings.progress_text
+    else
+      assign shipping_text = shipping_block.settings.success_text
+    endif
+
+    assign shipping_amount = shipping_remaining | money_without_trailing_zeros | strip_html
+    assign shipping_text = shipping_text | replace: '[amount]', shipping_amount | replace: '[offer]', shipping_offer
+  endif
 -%}
 
 {%- capture checkout_message -%}
@@ -151,7 +132,7 @@
         style="--acc-sp-bg: {{ bs.color_background }}; --acc-sp-text: {{ bs.color_text }}; --acc-sp-track: {{ bs.color_track }}; --acc-sp-fill: {{ bs.color_fill }}; --acc-sp-dot: {{ bs.color_dot }};"
         {{ shipping_block.shopify_attributes }}
       >
-        <div class="{{ tn }}-shipping-progress-text">{{ shipping_text }}</div>
+        <div class="{{ tn }}-shipping-progress-text">{{ shipping_text | escape }}</div>
         <div class="{{ tn }}-shipping-progress-track">
           <div class="{{ tn }}-shipping-progress-fill" style="width: {{ shipping_percent }}%;"></div>
         </div>
@@ -487,113 +468,8 @@
           "default": "Congrats! You have unlocked [offer]"
         },
         {
-          "type": "header",
-          "content": "Australia"
-        },
-        {
-          "type": "number",
-          "id": "threshold_au",
-          "label": "Free shipping threshold",
-          "default": 100,
-          "info": "In the market currency. 0 or empty hides the bar."
-        },
-        {
-          "type": "text",
-          "id": "offer_au",
-          "label": "Offer text",
-          "default": "FREE EXPRESS SHIPPING"
-        },
-        {
-          "type": "header",
-          "content": "United States"
-        },
-        {
-          "type": "number",
-          "id": "threshold_us",
-          "label": "Free shipping threshold",
-          "default": 80,
-          "info": "In the market currency. 0 or empty hides the bar."
-        },
-        {
-          "type": "text",
-          "id": "offer_us",
-          "label": "Offer text",
-          "default": "FREE SHIPPING"
-        },
-        {
-          "type": "header",
-          "content": "Canada"
-        },
-        {
-          "type": "number",
-          "id": "threshold_ca",
-          "label": "Free shipping threshold",
-          "default": 100,
-          "info": "In the market currency. 0 or empty hides the bar."
-        },
-        {
-          "type": "text",
-          "id": "offer_ca",
-          "label": "Offer text",
-          "default": "FREE SHIPPING"
-        },
-        {
-          "type": "header",
-          "content": "New Zealand"
-        },
-        {
-          "type": "number",
-          "id": "threshold_nz",
-          "label": "Free shipping threshold",
-          "default": 125,
-          "info": "In the market currency. 0 or empty hides the bar."
-        },
-        {
-          "type": "text",
-          "id": "offer_nz",
-          "label": "Offer text",
-          "default": "FREE SHIPPING"
-        },
-        {
-          "type": "header",
-          "content": "United Kingdom"
-        },
-        {
-          "type": "number",
-          "id": "threshold_gb",
-          "label": "Free shipping threshold",
-          "default": 70,
-          "info": "In the market currency. 0 or empty hides the bar."
-        },
-        {
-          "type": "text",
-          "id": "offer_gb",
-          "label": "Offer text",
-          "default": "FREE SHIPPING"
-        },
-        {
-          "type": "header",
-          "content": "International"
-        },
-        {
-          "type": "number",
-          "id": "threshold_international",
-          "label": "Free shipping threshold",
-          "default": 100,
-          "info": "In the currency below. 0 or empty hides the bar."
-        },
-        {
-          "type": "text",
-          "id": "offer_international",
-          "label": "Offer text",
-          "default": "FREE SHIPPING"
-        },
-        {
-          "type": "text",
-          "id": "international_currency",
-          "label": "Currency code",
-          "default": "AUD",
-          "info": "Bar only shows when the cart is in this currency. Leave empty to show for all currencies."
+          "type": "paragraph",
+          "content": "Manage shipping currency, threshold and offer text in Markets using the theme metafields. Enter thresholds in currency units, such as 100 for $100. The bar is hidden for a zero or missing threshold, missing offer or currency, or a currency that differs from the cart."
         },
         {
           "type": "header",
