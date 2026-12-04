@@ -1,4 +1,10 @@
-{%- assign text = localization.market.metafields.theme.announcement_bar_text.value | strip | escape -%}
+{%- liquid
+  assign text = localization.market.metafields.theme.announcement_bar_text.value | strip
+  if text == blank
+    assign text = section.settings.default_text | strip
+  endif
+  assign text = text | escape
+-%}
 
 {%- if section.settings.enable_bar and text != blank -%}
   {%- unless section.settings.home_page_only and template != 'index' -%}
@@ -94,7 +100,13 @@
     },
     {
       "type": "paragraph",
-      "content": "Set announcement text in Markets using theme.announcement_bar_text. The bar is hidden when no text is available."
+      "content": "Set announcement text in Markets using theme.announcement_bar_text. The default text below is used when no market text is available. The bar is hidden when both are empty."
+    },
+    {
+      "type": "text",
+      "id": "default_text",
+      "label": "Default announcement text",
+      "default": "FREE SHIPPING ON ORDERS OVER $100 AUD"
     },
     {
       "type": "url",

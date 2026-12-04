@@ -91,6 +91,7 @@
       "announcement": {
         "type": "announcement",
         "settings": {
+          "default_text": "FREE SHIPPING ON ORDERS OVER $100 AUD",
           "enable_bar": true,
           "home_page_only": false,
           "background": "#edcd4e",
@@ -400,6 +401,9 @@
           "acc-cart-drawer-0": {
             "type": "shipping_bar",
             "settings": {
+              "default_threshold": 100,
+              "default_currency": "AUD",
+              "default_offer": "FREE SHIPPING",
               "progress_text": "Add [amount] more to unlock [offer]",
               "success_text": "Congrats! You have unlocked [offer]",
               "color_background": "#ffffff",

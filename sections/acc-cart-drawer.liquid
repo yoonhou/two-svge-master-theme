@@ -51,9 +51,20 @@
 {%- liquid
   assign shipping_block = section.blocks | where: 'type', 'shipping_bar' | first
   assign market_fields = localization.market.metafields.theme
-  assign shipping_currency = market_fields.free_shipping_bar_currency_code.value | strip | upcase
-  assign shipping_threshold = market_fields.free_shipping_threshold.value | default: 0 | plus: 0
-  assign shipping_offer = market_fields.free_shipping_bar_offer_text.value | strip
+  assign shipping_threshold = market_fields.free_shipping_threshold.value
+
+  if shipping_threshold == blank
+    assign shipping_threshold = shipping_block.settings.default_threshold
+    assign shipping_currency = shipping_block.settings.default_currency
+    assign shipping_offer = shipping_block.settings.default_offer
+  else
+    assign shipping_currency = market_fields.free_shipping_bar_currency_code.value
+    assign shipping_offer = market_fields.free_shipping_bar_offer_text.value
+  endif
+
+  assign shipping_threshold = shipping_threshold | default: 0 | plus: 0
+  assign shipping_currency = shipping_currency | strip | upcase
+  assign shipping_offer = shipping_offer | strip
   assign shipping_threshold_cents = 0
   assign shipping_percent = 0
   assign shipping_text = ''
@@ -469,7 +480,31 @@
         },
         {
           "type": "paragraph",
-          "content": "Manage shipping currency, threshold and offer text in Markets using the theme metafields. Enter thresholds in currency units, such as 100 for $100. Leave currency empty to show for all currencies; otherwise it must match the cart currency. The bar is hidden for a zero or missing threshold or a missing offer."
+          "content": "Market metafields take priority. If no market threshold is available, the default threshold, currency and offer below are used together. A market threshold of 0 hides the bar."
+        },
+        {
+          "type": "header",
+          "content": "Default shipping offer"
+        },
+        {
+          "type": "number",
+          "id": "default_threshold",
+          "label": "Default threshold",
+          "default": 100,
+          "info": "In currency units, such as 100 for $100. Set to 0 to hide the bar when no market threshold is available."
+        },
+        {
+          "type": "text",
+          "id": "default_currency",
+          "label": "Default currency code",
+          "default": "AUD",
+          "info": "Bar only shows when the cart is in this currency. Leave empty to show for all currencies. This also applies to market currency metafields."
+        },
+        {
+          "type": "text",
+          "id": "default_offer",
+          "label": "Default offer text",
+          "default": "FREE SHIPPING"
         },
         {
           "type": "header",
