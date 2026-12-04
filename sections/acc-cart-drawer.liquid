@@ -58,8 +58,8 @@
   assign shipping_percent = 0
   assign shipping_text = ''
 
-  if shipping_block and shipping_threshold > 0 and shipping_offer != blank and shipping_currency != blank
-    if shipping_currency == cart.currency.iso_code
+  if shipping_block and shipping_threshold > 0 and shipping_offer != blank
+    if shipping_currency == blank or shipping_currency == cart.currency.iso_code
       assign shipping_threshold_cents = shipping_threshold | times: 100 | round
     endif
   endif
@@ -469,7 +469,7 @@
         },
         {
           "type": "paragraph",
-          "content": "Manage shipping currency, threshold and offer text in Markets using the theme metafields. Enter thresholds in currency units, such as 100 for $100. The bar is hidden for a zero or missing threshold, missing offer or currency, or a currency that differs from the cart."
+          "content": "Manage shipping currency, threshold and offer text in Markets using the theme metafields. Enter thresholds in currency units, such as 100 for $100. Leave currency empty to show for all currencies; otherwise it must match the cart currency. The bar is hidden for a zero or missing threshold or a missing offer."
         },
         {
           "type": "header",
